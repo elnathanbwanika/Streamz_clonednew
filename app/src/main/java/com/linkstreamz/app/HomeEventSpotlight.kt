@@ -124,12 +124,10 @@ fun HomeEventSpotlightCard(
             else -> "Full time"
         }
 
-        Row(
-            modifier
+        LinkCard(
+            modifier = modifier
                 .fillMaxWidth()
                 .heightIn(min = 72.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(LinkColors.CardBg)
                 .pointerInput(ranked.size) {
                     var totalDrag = 0f
                     detectHorizontalDragGestures(
@@ -148,12 +146,16 @@ fun HomeEventSpotlightCard(
                         },
                         onDragCancel = { totalDrag = 0f },
                     )
-                }
-                .clickable { onClick(event) }
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                },
+            onClick = { onClick(event) },
+            small = true,
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
         ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
             Box(
                 Modifier
                     .size(40.dp)

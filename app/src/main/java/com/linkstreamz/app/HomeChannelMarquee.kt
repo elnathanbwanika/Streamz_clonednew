@@ -11,6 +11,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -72,15 +73,12 @@ fun HomeChannelMarquee(
         label = "channel-marquee-progress",
     )
 
-    Box(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = ChannelMarqueeSpec.Height)
-            .clip(AppControlShape)
-            .background(LinkColors.CardBg)
-            .border(1.dp, LinkColors.OrangePrimary.copy(alpha = 0.16f), AppControlShape),
-        contentAlignment = Alignment.CenterStart,
+    LinkCard(
+        modifier = modifier.fillMaxWidth().heightIn(min = ChannelMarqueeSpec.Height),
+        small = true,
+        contentPadding = PaddingValues(0.dp),
     ) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
         Row(
             modifier = Modifier
                 .wrapContentWidth(unbounded = true, align = Alignment.Start)
@@ -93,6 +91,7 @@ fun HomeChannelMarquee(
                 onWidth = { stripWidth = it },
             )
             MarqueeStrip(items = items, onPlay = onPlay, onWidth = null)
+        }
         }
     }
 }

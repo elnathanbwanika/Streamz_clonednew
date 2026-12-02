@@ -2,7 +2,6 @@ package com.linkstreamz.app
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -325,11 +324,11 @@ private fun TimeLimitedCard(
     val tl = movie.timeLimited ?: return
     val state = movie.effectiveTimeLimitedState(nowMs) ?: return
     val context = LocalContext.current
-    Column(
-        Modifier.width(178.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(LinkColors.CardBg)
-    ) {
+        LinkPosterCard(
+            modifier = Modifier.width(178.dp),
+            onClick = null,
+            contentPadding = PaddingValues(0.dp),
+        ) {
         Box(Modifier.fillMaxWidth().height(100.dp).background(Color(0xFF16110E))) {
             AsyncImage(
                 model = movie.thumbUrl,
@@ -484,20 +483,15 @@ fun MediaCard(item: Any, onClick: () -> Unit, fullWidth: Boolean = false) {
         label = "mediaCardPressScale",
     )
 
-    Column(
+    LinkPosterCard(
         modifier = Modifier
             .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier.width(116.dp))
             .graphicsLayer {
                 scaleX = pressScale
                 scaleY = pressScale
-            }
-            .clip(LsShape.Poster)
-            .background(LsColor.Card)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = LocalIndication.current,
-                onClick = onClick,
-            )
+            },
+        onClick = onClick,
+        interactionSource = interactionSource,
     ) {
         // ── Thumbnail: portrait 3:4, full card width ──────────────────────────
         Box(

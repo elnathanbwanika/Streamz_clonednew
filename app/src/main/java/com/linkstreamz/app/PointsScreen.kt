@@ -226,15 +226,18 @@ fun PointsScreen(onBack: () -> Unit) {
                 item { Text("No points activity yet.", color = LsColor.TextDim, fontFamily = BodyFont, fontSize = 13.sp) }
             } else {
                 items(wallet.transactions.take(30), key = { it.id }) { tx ->
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(LsColor.Card).padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                    LinkCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        small = true,
+                        contentPadding = PaddingValues(12.dp),
                     ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(tx.reason, color = LsColor.Text, fontFamily = BodyFont, fontWeight = FontWeight.Medium, fontSize = 13.sp)
                             Text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(tx.timestampMs)), color = LsColor.TextDim, fontFamily = MonoFont, fontSize = 10.sp)
                         }
                         Text(if (tx.delta > 0) "+${tx.delta}" else tx.delta.toString(), color = if (tx.delta > 0) LsColor.Accent else LsColor.Text, fontFamily = MonoFont, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
                     }
                 }
             }
@@ -247,7 +250,7 @@ fun PointsScreen(onBack: () -> Unit) {
             title = { Text("Demo ad complete") },
             text = { Text("This simulated ad has completed. Add 10 points to your local demo wallet?") },
             confirmButton = {
-                TextButton(onClick = {
+                AppButton("Claim +10", {
                     if (!claimingAd) {
                         claimingAd = true
                         val claimId = pendingAdClaimId
@@ -263,9 +266,9 @@ fun PointsScreen(onBack: () -> Unit) {
                         claimingAd = false
                         showAdFinished = false
                     }
-                }) { Text("Claim +10") }
+                })
             },
-            dismissButton = { TextButton(onClick = { showAdFinished = false; pendingAdClaimId = null }) { Text("Not now") } },
+            dismissButton = { AppButton("Not now", { showAdFinished = false; pendingAdClaimId = null }, variant = AppButtonVariant.Secondary) },
             containerColor = LsColor.Card,
             titleContentColor = LsColor.Text,
             textContentColor = LsColor.TextDim,
@@ -276,7 +279,7 @@ fun PointsScreen(onBack: () -> Unit) {
             onDismissRequest = { message = null },
             title = { Text("Points wallet") },
             text = { Text(text) },
-            confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } },
+            confirmButton = { AppButton("OK", { message = null }) },
             containerColor = LsColor.Card,
             titleContentColor = LsColor.Text,
             textContentColor = LsColor.TextDim,
@@ -286,9 +289,10 @@ fun PointsScreen(onBack: () -> Unit) {
 
 @Composable
 private fun WalletCard(balance: Int) {
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(LsColor.AccentDim)
-            .border(1.dp, LsColor.Accent.copy(alpha = .35f), RoundedCornerShape(20.dp)).padding(20.dp),
+    LinkCard(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(20.dp),
+        tint = LsColor.AccentDim,
     ) {
         Text("AVAILABLE POINTS", color = LsColor.TextDim, fontFamily = MonoFont, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.2.sp)
         Text(PointsRules.formatPoints(balance), color = LsColor.Text, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 38.sp, modifier = Modifier.padding(top = 6.dp))
@@ -298,14 +302,15 @@ private fun WalletCard(balance: Int) {
 
 @Composable
 private fun PointsPanel(title: String, subtitle: String, content: @Composable () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(LsColor.Card)
-            .border(1.dp, LsColor.TextDim.copy(alpha = .12f), RoundedCornerShape(16.dp)).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    LinkCard(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(14.dp),
     ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, color = LsColor.Text, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, letterSpacing = .8.sp)
         Text(subtitle, color = LsColor.TextDim, fontFamily = BodyFont, fontSize = 11.sp)
         content()
+        }
     }
 }
 

@@ -45,7 +45,7 @@ object LsColor {
     val Surface = Color(0xFF0D0D0D)
 
     /** Cards and tiles. */
-    val Card = Color(0xFF141414)
+    val Card = Color(0xFF0F0F0F)
 
     /** Brand orange. */
     val Accent = Color(0xFFFF6600)
@@ -76,6 +76,122 @@ object LsColor {
 
     /** Error text. */
     val Danger = Color(0xFFFF8A80)
+
+    // ── Unified card system ──────────────────────────────────────────────────
+    /** Card gradient top. */
+    val CardTop = Color(0xFF171717)
+
+    /** Card gradient bottom. */
+    val CardBottom = Color(0xFF0F0F0F)
+
+    /** Card hairline: brand orange at 40 %. */
+    val CardBorder = Color(0x66FF6600)
+
+    /** Card hairline while pressed: 70 %. */
+    val CardBorderPressed = Color(0xB3FF6600)
+
+    /** Card hairline while disabled: 20 %. */
+    val CardBorderDisabled = Color(0x33FF6600)
+
+    /** Decorative top-right corner glow: orange at 18 %. */
+    val CardGlow = Color(0x2EFF6600)
+
+    // ── Unified pill system ──────────────────────────────────────────────────
+    /** Unselected pill fill. */
+    val PillBg = Color(0xFF121212)
+
+    /** Unselected pill hairline: white at 8 %. */
+    val PillBorder = Color(0x14FFFFFF)
+
+    /** Unselected pill label. */
+    val PillText = Color(0xFFC9C9C9)
+
+    /** Label and glyphs on an orange fill (deep warm brown-black). */
+    val OnAccentDeep = Color(0xFF120800)
+
+    /** Live indicator dot. */
+    val LiveRed = Color(0xFFFF3B30)
+
+    /** Count badge inside an unselected pill: white at 9 %. */
+    val BadgeUnselected = Color(0x17FFFFFF)
+
+    /** Count badge inside a selected pill: black at 18 %. */
+    val BadgeSelected = Color(0x2E120800)
+
+    /** Secondary button hairline: white at 22 %. */
+    val ButtonBorder = Color(0x38FFFFFF)
+
+    /** Circular icon button fill: white at 6 %. */
+    val IconButtonFill = Color(0x0FFFFFFF)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Card tokens - one border, one radius, one glow for the whole app
+// ─────────────────────────────────────────────────────────────────────────────
+
+object LsCard {
+    /** Standard card radius. */
+    val Radius: Dp = 20.dp
+
+    /** Tiles shorter than 100dp use this tighter radius. */
+    val SmallRadius: Dp = 14.dp
+
+    /** Poster / thumbnail radius. */
+    val PosterRadius: Dp = 12.dp
+
+    /** Hairline width. */
+    val BorderWidth: Dp = 1.dp
+
+    /** Inner padding, unless the content defines its own. */
+    val Padding: Dp = 14.dp
+
+    /** Corner glow diameter. */
+    val GlowDiameter: Dp = 180.dp
+
+    /** Glow radius (half the diameter). */
+    val GlowRadius: Dp = GlowDiameter / 2
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Button tokens
+// ─────────────────────────────────────────────────────────────────────────────
+
+object LsButton {
+    /** Pill height. */
+    val PillHeight: Dp = 40.dp
+
+    /** Pill horizontal padding. */
+    val PillPaddingHorizontal: Dp = 18.dp
+
+    /** Gap between icon / label / badge inside a pill. */
+    val PillGap: Dp = 8.dp
+
+    /** Primary and secondary action height. */
+    val ActionHeight: Dp = 44.dp
+
+    /** Primary horizontal padding. */
+    val ActionPaddingHorizontal: Dp = 24.dp
+
+    /** Square icon button size. */
+    val IconSize: Dp = 38.dp
+
+    /** Circular icon button size. */
+    val CircleIconSize: Dp = 44.dp
+
+    /** Glyph size inside an icon button. */
+    val IconGlyph: Dp = 18.dp
+
+    /** Count badge minimum width. */
+    val BadgeMinWidth: Dp = 20.dp
+
+    /** Count badge horizontal padding. */
+    val BadgePaddingHorizontal: Dp = 6.dp
+
+    /** Live dot diameter. */
+    val LiveDot: Dp = 5.dp
+
+    /** Minimum touch target. */
+    val TouchTarget: Dp = 48.dp
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

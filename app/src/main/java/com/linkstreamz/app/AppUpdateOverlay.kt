@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -121,16 +122,15 @@ internal fun AppUpdateOverlayContent(
                     textAlign = TextAlign.Center,
                 )
 
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(LinkColors.CardBg)
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                LinkCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    small = true,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                 ) {
-                    VersionFact("Your version", requirement.installedVersion)
-                    VersionFact("Minimum required", requirement.minVersion)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        VersionFact("Your version", requirement.installedVersion)
+                        VersionFact("Minimum required", requirement.minVersion)
+                    }
                 }
 
                 safeAdminMessage(requirement.message)?.let { message ->

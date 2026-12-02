@@ -146,19 +146,17 @@ private fun InAppMessageDialog(
                     .clickable { if (!requiresTap) onDismiss() },
                 contentAlignment = Alignment.Center,
             ) {
-                Column(
+                LinkCard(
                     modifier = Modifier
                         .padding(20.dp)
                         .fillMaxWidth()
                         .widthIn(max = 420.dp)
                         .heightIn(max = 620.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(LsColor.Card)
                         .clickable { /* consume: taps inside must not dismiss */ }
-                        .verticalScroll(rememberScrollState())
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(LsSpace.Item),
+                        .verticalScroll(rememberScrollState()),
+                    contentPadding = PaddingValues(24.dp),
                 ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(LsSpace.Item)) {
                     var imageFailed by remember(message.id) { mutableStateOf(false) }
                     val image = message.image
                     if (!image.isNullOrBlank() && !imageFailed) {
@@ -245,6 +243,7 @@ private fun InAppMessageDialog(
                             label = primaryLabel,
                             onClick = { onAction(primaryAction) },
                         )
+                    }
                     }
                 }
             }

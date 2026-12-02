@@ -2,9 +2,6 @@ package com.linkstreamz.app
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -13,13 +10,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -260,13 +254,6 @@ private fun CategoryChip(label: String, selected: Boolean, onClick: () -> Unit) 
 
 @Composable
 fun ChannelCard(channel: Channel, onClick: () -> Unit, liveAlpha: Float = 1f) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.96f else 1f,
-        animationSpec = tween(100),
-        label = "channel_card_scale"
-    )
     val isLive = channel.videoUrl.isNotBlank()
     val logoUrl = channel.logo?.trim().orEmpty()
     val hasLogo = logoUrl.isNotBlank()
@@ -297,19 +284,13 @@ fun ChannelCard(channel: Channel, onClick: () -> Unit, liveAlpha: Float = 1f) {
             .build()
     }
 
-    val cardShape = RoundedCornerShape(12.dp)
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .scale(scale)
-            .clip(cardShape)
-            .background(CARD_BG)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
-            )
+    // The shared card supplies the border, gradient and corner glow; the grid
+    // stays 4 columns and the thumbnail stays flush (no inner padding).
+    LinkCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        small = true,
+        contentPadding = PaddingValues(0.dp),
     ) {
         // ── Top section (thumbnail): fixed height 76dp, full width flush ──
         Box(

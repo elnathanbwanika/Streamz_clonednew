@@ -61,12 +61,16 @@ fun ServerChooserSheet(target: PlayerTarget, onDismiss: () -> Unit, onPick: (Str
         ) {
             val selectedServer = target.selectedServer ?: target.servers.firstOrNull()
 
-            Column(
-                Modifier
+            LinkCard(
+                modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)
                     .widthIn(max = 300.dp)
-                    .clip(LsShape.Dialog)
+                    .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {},
+                contentPadding = PaddingValues(top = 20.dp, start = 16.dp, end = 16.dp, bottom = 16.dp),
+            ) {
+                Column(
+                    Modifier
                     .drawBehind {
                         drawRect(
                             brush = Brush.radialGradient(
@@ -76,10 +80,7 @@ fun ServerChooserSheet(target: PlayerTarget, onDismiss: () -> Unit, onPick: (Str
                             )
                         )
                     }
-                    .background(LsColor.Card)
-                    .padding(top = 20.dp, start = 16.dp, end = 16.dp, bottom = 16.dp)
-                    .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {},
-            ) {
+                ) {
                 Text(
                     "Choose a server",
                     color = Color(0xFFF3EBE4),
@@ -100,6 +101,7 @@ fun ServerChooserSheet(target: PlayerTarget, onDismiss: () -> Unit, onPick: (Str
                             onClick = { onPick(server); onDismiss() },
                         )
                     }
+                }
                 }
             }
         }
@@ -131,7 +133,7 @@ private fun ChooserRow(server: StreamServer, index: Int, isSelected: Boolean, on
             .clip(RoundedCornerShape(14.dp))
             .background(rowFill)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .padding(vertical = 11.dp, horizontal = 14.dp),
+            .padding(vertical = 8.dp, horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {

@@ -738,25 +738,23 @@ fun SettingsSectionCard(
         label         = "chevronTint",
     )
 
-    Column(
+    LinkCard(
         modifier = Modifier
             .fillMaxWidth()
-            // Outer glow when expanded: draw a wide semi-transparent orange stroke
-            // BEFORE the background so it bleeds outside the card bounds.
+            // Preserve the settings group's existing expanded-state halo.
             .drawBehind {
                 if (isExpanded) {
                     drawRoundRect(
-                        color        = LinkColors.OrangePrimary.copy(alpha = 0.08f),
-                        size         = size,
+                        color = LinkColors.OrangePrimary.copy(alpha = 0.08f),
+                        size = size,
                         cornerRadius = CornerRadius(LinkDimens.CardRadius.toPx()),
-                        style        = Stroke(width = 8.dp.toPx()),
+                        style = Stroke(width = 8.dp.toPx()),
                     )
                 }
             }
-            .background(LinkColors.CardBg, RoundedCornerShape(LinkDimens.CardRadius))
-            .border(1.dp, borderColor, RoundedCornerShape(LinkDimens.CardRadius))
-            .clip(RoundedCornerShape(LinkDimens.CardRadius))
             .animateContentSize(animationSpec = tween(280)),
+        glow = true,
+        contentPadding = PaddingValues(0.dp),
     ) {
         // ── Card header row ───────────────────────────────────────────────
         Row(

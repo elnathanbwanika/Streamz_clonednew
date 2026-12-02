@@ -103,26 +103,10 @@ fun DownloadsScreen(
         }
 
         if (destination == DownloadsDestination.Root) {
-            TabRow(
-                selectedTabIndex = tab,
-                containerColor = LsColor.Card,
-                contentColor = LinkColors.OrangePrimary,
-            ) {
-                Tab(
-                    selected = tab == 0,
-                    onClick = { tab = 0 },
-                    text = { Text("Movies  ${movies.size}") },
-                )
-                Tab(
-                    selected = tab == 1,
-                    onClick = { tab = 1 },
-                    text = { Text("Series  ${series.size}") },
-                )
-                Tab(
-                    selected = tab == 2,
-                    onClick = { tab = 2 },
-                    text = { Text("Highlights  ${highlights.size}") },
-                )
+            LinkPillRow {
+                LinkPill("Movies  ${movies.size}", tab == 0, { tab = 0 })
+                LinkPill("Series  ${series.size}", tab == 1, { tab = 1 })
+                LinkPill("Highlights  ${highlights.size}", tab == 2, { tab = 2 })
             }
         }
 
@@ -266,18 +250,18 @@ private fun DownloadsEmpty(title: String, detail: String) {
 
 @Composable
 private fun DownloadSeriesCard(entry: DownloadSeries, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth()
-            .clip(LsShape.Card)
-            .background(LsColor.Card)
-            .clickable(onClick = onClick)
-            .padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    LinkCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        small = true,
+        contentPadding = PaddingValues(10.dp),
     ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.width(64.dp).height(84.dp)
-                .clip(RoundedCornerShape(9.dp))
-                .background(Color(0xFF16110E)),
+                .clip(RoundedCornerShape(LsCard.PosterRadius))
+                .background(Color(0xFF16110E))
+                .border(LsCard.BorderWidth, LsColor.CardBorder, RoundedCornerShape(LsCard.PosterRadius)),
         ) {
             if (entry.thumbUrl.isNotBlank()) {
                 AsyncImage(
@@ -299,19 +283,19 @@ private fun DownloadSeriesCard(entry: DownloadSeries, onClick: () -> Unit) {
             )
         }
         Icon(Icons.Default.ChevronRight, null, tint = LinkColors.MutedText, modifier = Modifier.size(20.dp))
+        }
     }
 }
 
 @Composable
 private fun DownloadSeasonCard(season: DownloadSeason, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth()
-            .clip(LsShape.Card)
-            .background(LsColor.Card)
-            .clickable(onClick = onClick)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    LinkCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        small = true,
+        contentPadding = PaddingValues(16.dp),
     ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(46.dp)
                 .clip(RoundedCornerShape(12.dp))
@@ -338,6 +322,7 @@ private fun DownloadSeasonCard(season: DownloadSeason, onClick: () -> Unit) {
             )
         }
         Icon(Icons.Default.ChevronRight, null, tint = LinkColors.MutedText, modifier = Modifier.size(20.dp))
+        }
     }
 }
 
@@ -349,17 +334,17 @@ private fun DownloadRow(
     onResume: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth()
-            .clip(LsShape.Card)
-            .background(LsColor.Card)
-            .padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    LinkCard(
+        modifier = Modifier.fillMaxWidth(),
+        small = true,
+        contentPadding = PaddingValues(10.dp),
     ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.width(64.dp).height(84.dp)
-                .clip(RoundedCornerShape(9.dp))
-                .background(Color(0xFF16110E)),
+                .clip(RoundedCornerShape(LsCard.PosterRadius))
+                .background(Color(0xFF16110E))
+                .border(LsCard.BorderWidth, LsColor.CardBorder, RoundedCornerShape(LsCard.PosterRadius)),
         ) {
             AsyncImage(
                 model = item.thumbUrl,
@@ -416,6 +401,7 @@ private fun DownloadRow(
             }
             RowAction(Icons.Default.Delete, "Remove", onDelete)
         }
+        }
     }
 }
 
@@ -425,15 +411,11 @@ private fun RowAction(
     description: String,
     onClick: () -> Unit,
 ) {
-    Box(
-        Modifier.size(32.dp)
-            .clip(RoundedCornerShape(9.dp))
-            .background(LinkColors.OrangePrimary.copy(alpha = 0.12f))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, description, tint = LinkColors.OrangePrimary, modifier = Modifier.size(16.dp))
-    }
+    AppIconButton(
+        icon = icon,
+        contentDescription = description,
+        onClick = onClick,
+    )
 }
 
 private fun statusText(item: DownloadItem): String = when (item.status) {

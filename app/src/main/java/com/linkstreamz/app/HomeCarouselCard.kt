@@ -7,11 +7,13 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -75,23 +77,14 @@ private fun HomeCarouselFrame(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier
+    LinkCard(
+        modifier = modifier
             .fillMaxWidth()
             .height(CarouselCardHeight)
-            .clip(LsShape.Hero)
-            .background(LsColor.HeroBase)
-            .drawBehind {
-                drawCircle(
-                    color = LsColor.Accent.copy(alpha = 0.16f),
-                    radius = size.width * 0.55f,
-                    center = Offset(size.width, 0f),
-                )
-            }
-            .semantics { this.contentDescription = contentDescription }
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
+            .semantics { this.contentDescription = contentDescription },
+        onClick = onClick,
+        tint = LsColor.HeroBase,
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
         content = content,
     )
 }
@@ -442,8 +435,10 @@ private fun NewMovieSlideCard(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(width = 46.dp, height = 62.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(LsColor.Card),
+                    .clip(RoundedCornerShape(LsCard.PosterRadius))
+                    .background(LsColor.CardBottom)
+                    .border(LsCard.BorderWidth, LsColor.CardBorder, RoundedCornerShape(LsCard.PosterRadius)),
+
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {

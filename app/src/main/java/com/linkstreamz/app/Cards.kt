@@ -2,19 +2,13 @@ package com.linkstreamz.app
 
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Sports
@@ -69,7 +63,6 @@ import coil.compose.SubcomposeAsyncImageContent
 // no new palette values are introduced.
 // ─────────────────────────────────────────────────────────────────────────────
 
-private val MatchCardRadius = 14.dp
 // Vertical padding/gaps are tightened so the third (date + countdown) line
 // fits without changing the card's overall height.
 private val MatchCardPadding = 12.dp
@@ -255,30 +248,20 @@ private fun CardFrame(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-
-    val borderAlpha by animateFloatAsState(
-        targetValue = if (isPressed) 0.12f else 0.08f,
-        label = "borderAlpha",
-    )
-    val scale by animateFloatAsState(targetValue = if (isPressed) 0.99f else 1f, label = "scale")
-
-    Column(
-        modifier
-            .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .clip(RoundedCornerShape(MatchCardRadius))
-            .background(LinkColors.CardBg)
-            .border(1.dp, LinkColors.OrangePrimary.copy(alpha = borderAlpha), RoundedCornerShape(MatchCardRadius))
-            .clickable(interactionSource = interactionSource, indication = LocalIndication.current, onClick = onClick)
-        .padding(horizontal = MatchCardPadding, vertical = MatchCardVerticalPadding),
-    verticalArrangement = Arrangement.spacedBy(MatchCardGap),
+    // One shared card: 14dp radius (compact match tile), 1dp orange hairline at
+    // 40 % (70 % pressed), gradient fill and the decorative corner glow.
+    LinkCard(
+        modifier = modifier.fillMaxWidth(),
+        onClick = onClick,
+        small = true,
+        contentPadding = PaddingValues(
+            horizontal = MatchCardPadding,
+            vertical = MatchCardVerticalPadding,
+        ),
     ) {
-        content()
+        Column(verticalArrangement = Arrangement.spacedBy(MatchCardGap)) {
+            content()
+        }
     }
 }
 
@@ -516,25 +499,11 @@ fun MiniCard(
     trailing: @Composable () -> Unit,
     onClick: () -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-
-    val borderAlpha by animateFloatAsState(targetValue = if (isPressed) 0.12f else 0.08f, label = "border")
-    val scale by animateFloatAsState(targetValue = if (isPressed) 0.99f else 1f, label = "scale")
-
-    Row(
-        Modifier.fillMaxWidth()
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .clip(RoundedCornerShape(MatchCardRadius))
-            .background(if (current) LinkColors.OrangePrimary.copy(alpha = 0.14f) else LinkColors.CardBg)
-            .border(1.dp, LinkColors.OrangePrimary.copy(alpha = borderAlpha), RoundedCornerShape(MatchCardRadius))
-            .clickable(interactionSource = interactionSource, indication = LocalIndication.current, onClick = onClick)
-            .padding(10.dp, 10.dp, 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    LinkCard(
+        onClick = onClick,
+        small = true,
+        tint = if (current) LinkColors.OrangePrimary.copy(alpha = 0.14f) else null,
+        contentPadding = PaddingValues(start = 10.dp, top = 10.dp, end = 12.dp, bottom = 10.dp),
     ) {
         TeamRow(
             home = home,

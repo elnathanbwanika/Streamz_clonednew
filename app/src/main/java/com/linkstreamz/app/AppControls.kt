@@ -3,16 +3,11 @@ package com.linkstreamz.app
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -26,26 +21,20 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -54,80 +43,56 @@ import androidx.compose.ui.unit.sp
 // ─────────────────────────────────────────────────────────────────────────────
 // Link Streamz shared control system.
 //
-// Every value below is copied from the Season selector chips on the series
-// player screen, which are the design source of truth:
-//   radius 8.dp · height 30.dp (12sp text + 6dp vertical padding × 2)
-//   horizontal padding 12.dp · 8.dp gap · 14sp semibold label
-//   selected = orange fill / dark text · unselected = dark card fill / light text
-// No border in either state. Visible sizes stay compact; the touch target is
-// always at least 48dp via minimumInteractiveComponentSize.
+// Every control in the app funnels through this file so a single token change
+// restyles the whole product. The actual visuals live in LinkComponents.kt:
+//   AppChip / AppTab / AppCompactChip -> LinkPill
+//   AppButton                         -> LinkPrimaryButton / LinkSecondaryButton
+//   AppIconButton                     -> LinkIconButton
+//   AppSegmentedToggle                -> a row of LinkPills
+//
+// Behaviour is unchanged: same labels, icons, click handlers, ordering and
+// accessibility descriptions. Only the styling moved.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** The one corner radius for every button, chip and tab in the app. */
-val AppCornerRadius = 8.dp
+/** Corner radius for non-pill containers (search field, marquee frame). */
+val AppCornerRadius = 12.dp
 
-/** The shared control shape. Change [AppCornerRadius] to restyle everything. */
+/** The shared container shape. Change [AppCornerRadius] to restyle them. */
 val AppControlShape: RoundedCornerShape get() = RoundedCornerShape(AppCornerRadius)
 
 object AppControlSpec {
-    val ChipHeight: Dp = 30.dp
-    val ChipPaddingHorizontal: Dp = 12.dp
-    val ChipPaddingVertical: Dp = 6.dp
+    val ChipHeight: Dp = LsButton.PillHeight
+    val ChipPaddingHorizontal: Dp = LsButton.PillPaddingHorizontal
+    val ChipPaddingVertical: Dp = 0.dp
     val ChipGap: Dp = 8.dp
     val ChipTextSize: TextUnit = 14.sp
 
-    val ButtonHeight: Dp = 40.dp
-    val LargeButtonHeight: Dp = 48.dp
-    val ButtonTextSize: TextUnit = 14.sp
+    val ButtonHeight: Dp = LsButton.ActionHeight
+    val LargeButtonHeight: Dp = LsButton.ActionHeight
+    val ButtonTextSize: TextUnit = 15.sp
 
-    val IconButtonSize: Dp = 36.dp
-    val IconSize: Dp = 20.dp
-    val TouchSize: Dp = 48.dp
+    val IconButtonSize: Dp = LsButton.IconSize
+    val IconSize: Dp = LsButton.IconGlyph
+    val TouchSize: Dp = LsButton.TouchTarget
 
-    // Dense facets inside the filter popover and the category row. Visual size
-    // stays 26dp; the clickable box is 32dp so fat fingers still hit reliably.
-    val CompactChipHeight: Dp = 26.dp
-    val CompactChipTouchHeight: Dp = 32.dp
-    val CompactChipTextSize: TextUnit = 13.sp
-    val CompactChipPaddingHorizontal: Dp = 10.dp
-    val SegmentedHeight: Dp = 28.dp
-    val SegmentedTextSize: TextUnit = 12.5.sp
+    // Dense facets inside the filter popover and the category row now use the
+    // same pill as everything else; the tokens stay so call sites don't change.
+    val CompactChipHeight: Dp = LsButton.PillHeight
+    val CompactChipTouchHeight: Dp = LsButton.TouchTarget
+    val CompactChipTextSize: TextUnit = 14.sp
+    val CompactChipPaddingHorizontal: Dp = LsButton.PillPaddingHorizontal
+    val SegmentedHeight: Dp = LsButton.PillHeight
+    val SegmentedTextSize: TextUnit = 14.sp
 
-    val SelectedFill: Color get() = LinkColors.OrangePrimary
-    val SelectedText: Color get() = Color.Black
-    val UnselectedFill: Color get() = LinkColors.CardBg
-    val UnselectedText: Color get() = LinkColors.PrimaryText
-    val PressedFill: Color get() = LinkColors.OrangePrimary.copy(alpha = 0.78f)
+    val SelectedFill: Color get() = LsColor.Accent
+    val SelectedText: Color get() = LsColor.OnAccentDeep
+    val UnselectedFill: Color get() = LsColor.PillBg
+    val UnselectedText: Color get() = LsColor.PillText
+    val PressedFill: Color get() = LsColor.Accent.copy(alpha = 0.85f)
     val DisabledAlpha: Float = 0.4f
 }
 
-/** Common press/disabled treatment shared by all controls. */
-@Composable
-private fun controlModifier(
-    enabled: Boolean,
-    onClick: () -> Unit,
-    description: String?,
-): Pair<Modifier, Boolean> {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val modifier = Modifier
-        .minimumInteractiveComponentSize()
-        .clickable(
-            interactionSource = interaction,
-            indication = LocalIndication.current,
-            enabled = enabled,
-            onClick = onClick,
-        )
-        .then(
-            if (description == null) Modifier else Modifier.semantics {
-                contentDescription = description
-                role = androidx.compose.ui.semantics.Role.Button
-            }
-        )
-    return modifier to (pressed && enabled)
-}
-
-/** The Season-chip style: a compact rounded rectangle, no border. */
+/** Tabs, chips, filters and toggles: the shared [LinkPill]. */
 @Composable
 fun AppChip(
     label: String,
@@ -137,51 +102,17 @@ fun AppChip(
     enabled: Boolean = true,
     contentDescription: String? = null,
     trailingIcon: ImageVector? = null,
-) {
-    val (click, pressed) = controlModifier(enabled, onClick, contentDescription)
-    val fill = if (selected) {
-        if (pressed) AppControlSpec.PressedFill else AppControlSpec.SelectedFill
-    } else {
-        if (pressed) LinkColors.CardBg.copy(alpha = 0.78f) else AppControlSpec.UnselectedFill
-    }
-    // Outer box owns the 48dp touch target; inner box owns the compact visuals.
-    Box(modifier.then(click), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .clip(AppControlShape)
-                .background(fill)
-                .defaultMinSize(minHeight = AppControlSpec.ChipHeight)
-                .padding(
-                    horizontal = AppControlSpec.ChipPaddingHorizontal,
-                    vertical = AppControlSpec.ChipPaddingVertical,
-                )
-                .then(if (enabled) Modifier else Modifier.graphicsLayer { alpha = AppControlSpec.DisabledAlpha }),
-            contentAlignment = Alignment.Center,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = label,
-                    color = if (selected) AppControlSpec.SelectedText else AppControlSpec.UnselectedText,
-                    fontFamily = BodyFont,
-                    fontSize = AppControlSpec.ChipTextSize,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                )
-                if (trailingIcon != null && selected) {
-                    Spacer(Modifier.width(4.dp))
-                    Icon(
-                        trailingIcon,
-                        contentDescription = null,
-                        tint = AppControlSpec.SelectedText,
-                        modifier = Modifier.size(13.dp),
-                    )
-                }
-            }
-        }
-    }
-}
+) = LinkPill(
+    label = label,
+    selected = selected,
+    onClick = onClick,
+    modifier = modifier,
+    enabled = enabled,
+    trailingIcon = trailingIcon,
+    contentDescription = contentDescription,
+)
 
-/** Alias used for main tabs and sub-tabs — identical Season-chip style. */
+/** Alias used for main tabs and sub-tabs — identical pill. */
 @Composable
 fun AppTab(
     label: String,
@@ -190,9 +121,16 @@ fun AppTab(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contentDescription: String? = null,
-) = AppChip(label, selected, onClick, modifier, enabled, contentDescription, null)
+) = LinkPill(
+    label = label,
+    selected = selected,
+    onClick = onClick,
+    modifier = modifier,
+    enabled = enabled,
+    contentDescription = contentDescription,
+)
 
-/** Same shape as AppChip, in three variants. No outline in any state. */
+/** Primary actions use the accent button; secondary/text use the outlined one. */
 @Composable
 fun AppButton(
     label: String,
@@ -204,86 +142,49 @@ fun AppButton(
     contentDescription: String? = null,
     leadingIcon: ImageVector? = null,
 ) {
-    val (click, pressed) = controlModifier(enabled, onClick, contentDescription)
-    val fill = when (variant) {
-        AppButtonVariant.Primary -> if (pressed) AppControlSpec.PressedFill else AppControlSpec.SelectedFill
-        AppButtonVariant.Secondary -> if (pressed) AppControlSpec.UnselectedFill.copy(alpha = 0.78f) else AppControlSpec.UnselectedFill
-        AppButtonVariant.Text -> Color.Transparent
-    }
-    val textColor = when (variant) {
-        AppButtonVariant.Primary -> AppControlSpec.SelectedText
-        AppButtonVariant.Secondary, AppButtonVariant.Text -> AppControlSpec.UnselectedText
-    }
-    Box(modifier.then(click), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .clip(AppControlShape)
-                .background(fill)
-                .defaultMinSize(
-                    minHeight = if (large) AppControlSpec.LargeButtonHeight else AppControlSpec.ButtonHeight,
-                )
-                .padding(horizontal = 16.dp, vertical = 6.dp)
-                .then(if (enabled) Modifier else Modifier.graphicsLayer { alpha = AppControlSpec.DisabledAlpha }),
-            contentAlignment = Alignment.Center,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (leadingIcon != null) {
-                    Icon(
-                        leadingIcon,
-                        contentDescription = null,
-                        tint = textColor,
-                        modifier = Modifier.size(AppControlSpec.IconSize),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                }
-                Text(
-                    text = label,
-                    color = textColor,
-                    fontFamily = BodyFont,
-                    fontSize = AppControlSpec.ButtonTextSize,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                )
-            }
-        }
+    // `large` is retained for source compatibility; every action button is
+    // 44dp tall in the unified system, so both values map to the same height.
+    when (variant) {
+        AppButtonVariant.Primary -> LinkPrimaryButton(
+            label = label,
+            onClick = onClick,
+            modifier = modifier,
+            enabled = enabled,
+            leadingIcon = leadingIcon,
+            contentDescription = contentDescription,
+        )
+        AppButtonVariant.Secondary, AppButtonVariant.Text -> LinkSecondaryButton(
+            label = label,
+            onClick = onClick,
+            modifier = modifier,
+            enabled = enabled,
+            leadingIcon = leadingIcon,
+            contentDescription = contentDescription,
+        )
     }
 }
 
 enum class AppButtonVariant { Primary, Secondary, Text }
 
-/** 36dp rounded-square icon button with a 20dp icon and a 48dp touch target. */
+/** Square 38dp icon action with an orange glyph. */
 @Composable
 fun AppIconButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = AppControlSpec.SelectedFill,
+    tint: Color = LsColor.Accent,
     enabled: Boolean = true,
-) {
-    val (click, pressed) = controlModifier(enabled, onClick, contentDescription)
-    Box(modifier.then(click), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .clip(AppControlShape)
-                .background(if (pressed) AppControlSpec.UnselectedFill.copy(alpha = 0.78f) else AppControlSpec.UnselectedFill)
-                .size(AppControlSpec.IconButtonSize)
-                .then(if (enabled) Modifier else Modifier.graphicsLayer { alpha = AppControlSpec.DisabledAlpha }),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, null, tint = tint, modifier = Modifier.size(AppControlSpec.IconSize))
-        }
-    }
-}
+) = LinkIconButton(
+    icon = icon,
+    contentDescription = contentDescription,
+    onClick = onClick,
+    modifier = modifier,
+    enabled = enabled,
+    tint = tint,
+)
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Dense variants — same Season-chip language, smaller visual footprint
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * 26dp-tall chip with a 32dp touch target. No outline; orange fill when
- * selected. Announces its selected state to TalkBack via [stateDescription].
- */
+/** Dense facets now use the same pill, so every chip in the app matches. */
 @Composable
 fun AppCompactChip(
     label: String,
@@ -293,63 +194,17 @@ fun AppCompactChip(
     contentDescription: String? = null,
     trailingIcon: ImageVector? = null,
     enabled: Boolean = true,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val fill = if (selected) {
-        if (pressed) AppControlSpec.PressedFill else AppControlSpec.SelectedFill
-    } else {
-        if (pressed) LinkColors.CardBg.copy(alpha = 0.78f) else AppControlSpec.UnselectedFill
-    }
-    Box(
-        modifier
-            .defaultMinSize(minHeight = AppControlSpec.CompactChipTouchHeight)
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                enabled = enabled,
-                onClick = onClick,
-            )
-            .semantics(mergeDescendants = true) {
-                role = androidx.compose.ui.semantics.Role.Button
-                this.contentDescription = contentDescription ?: label
-                this.stateDescription = if (selected) "Selected" else "Not selected"
-            }
-            .then(if (enabled) Modifier else Modifier.graphicsLayer { alpha = AppControlSpec.DisabledAlpha }),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier
-                .clip(AppControlShape)
-                .background(fill)
-                .height(AppControlSpec.CompactChipHeight)
-                .padding(horizontal = AppControlSpec.CompactChipPaddingHorizontal),
-            contentAlignment = Alignment.Center,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = label,
-                    color = if (selected) AppControlSpec.SelectedText else AppControlSpec.UnselectedText,
-                    fontFamily = BodyFont,
-                    fontSize = AppControlSpec.CompactChipTextSize,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                )
-                if (trailingIcon != null && selected) {
-                    Spacer(Modifier.width(3.dp))
-                    Icon(
-                        trailingIcon,
-                        contentDescription = null,
-                        tint = AppControlSpec.SelectedText,
-                        modifier = Modifier.size(11.dp),
-                    )
-                }
-            }
-        }
-    }
-}
+) = LinkPill(
+    label = label,
+    selected = selected,
+    onClick = onClick,
+    modifier = modifier,
+    enabled = enabled,
+    trailingIcon = trailingIcon,
+    contentDescription = contentDescription,
+)
 
-/** Two-option segmented toggle, 28dp tall, built from the shared radius. */
+/** Segmented toggle expressed as a row of shared pills. */
 @Composable
 fun <T> AppSegmentedToggle(
     options: List<T>,
@@ -359,43 +214,16 @@ fun <T> AppSegmentedToggle(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier
-            .fillMaxWidth()
-            .height(AppControlSpec.SegmentedHeight)
-            .clip(AppControlShape)
-            .background(AppControlSpec.UnselectedFill)
-            .padding(2.dp),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(AppControlSpec.ChipGap),
     ) {
         options.forEach { option ->
-            val isSelected = option == selected
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clip(AppControlShape)
-                    .background(if (isSelected) AppControlSpec.SelectedFill else Color.Transparent)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = LocalIndication.current,
-                        onClick = { onSelect(option) },
-                    )
-                    .semantics(mergeDescendants = true) {
-                        role = androidx.compose.ui.semantics.Role.Button
-                        contentDescription = label(option)
-                        stateDescription = if (isSelected) "Selected" else "Not selected"
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = label(option),
-                    color = if (isSelected) AppControlSpec.SelectedText else AppControlSpec.UnselectedText,
-                    fontFamily = BodyFont,
-                    fontSize = AppControlSpec.SegmentedTextSize,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                )
-            }
+            LinkPill(
+                label = label(option),
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
@@ -442,7 +270,7 @@ fun InlineSearchRow(
             .fillMaxWidth()
             .heightIn(min = AppControlSpec.TouchSize),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (expanded) {
             Box(
