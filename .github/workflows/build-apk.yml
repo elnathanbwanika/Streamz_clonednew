@@ -101,6 +101,43 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
           chmod 600 "$KEYSTORE_PATH"
 
+      # ── Native tunnel library ────────────────────────────────────────────────
+      # linktunnel.aar ships libgojni.so (wireguard-go + gvisor). It MUST be
+      # linked with 16 KB page alignment: Android 15+ devices with 16 KB memory
+      # pages refuse to install a 4 KB-aligned APK and the installer only says
+      # "There was a problem parsing the package". Rebuilding here means the
+      # artifact is always installable, regardless of what is committed.
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: vpnlib/go.mod
+          cache-dependency-path: vpnlib/go.sum
+
+      - name: Rebuild tunnel AAR with 16 KB page alignment
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/16.0/bin:$PATH"
+
+          NDK_VERSION="$(ls "$ANDROID_HOME/ndk" 2>/dev/null | sort -V | tail -1 || true)"
+          # NDK r27+ is required: it links native code with 16 KB page alignment
+          # by default. An older NDK silently produces uninstallable libraries.
+          if [ -z "$NDK_VERSION" ] || [ "$(printf '%s\n27' "$NDK_VERSION" | sort -V | head -1)" != "27" ]; then
+            echo "No NDK >= 27 on the runner (found '${NDK_VERSION:-none}'); installing ndk;27.2.12479018"
+            yes | sdkmanager "ndk;27.2.12479018" >/dev/null
+            NDK_VERSION="27.2.12479018"
+          fi
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          echo "Using NDK $NDK_VERSION at $ANDROID_NDK_HOME"
+
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          go install golang.org/x/mobile/cmd/gobind@latest
+          export PATH="$PATH:$(go env GOPATH)/bin"
+          # Newer gomobile releases made this a no-op that still exits 0.
+          gomobile init || true
+
+          chmod +x scripts/build-tunnel-aar.sh
+          ./scripts/build-tunnel-aar.sh
+
       # ── Build ────────────────────────────────────────────────────────────────
       - name: Build signed release APK
         env:
@@ -138,12 +175,16 @@ jobs:
           grep -q "versionCode='$VERSION_CODE'" apk-badging.txt
           grep -q "versionName='$VERSION_NAME'" apk-badging.txt
 
-          # Report 16 KB alignment (required by some Android 15+ devices).
-          # Non-fatal: AGP 8.5.1+ aligns automatically, and a failure here must
-          # not block an otherwise valid APK for 4 KB devices.
+          # 16 KB page-size compatibility.
+          # ZIP alignment is handled by AGP, so only warn about it...
           if ! "$BUILD_TOOLS/zipalign" -c -v -P 16 4 "$APK"; then
-            echo "::warning::APK is not 16 KB aligned — install may fail on Android 15+ 16 KB-page devices."
+            echo "::warning::APK is not 16 KB ZIP-aligned — install may fail on Android 15+ 16 KB-page devices."
           fi
+          # ...but the ELF alignment of the bundled .so is FATAL. A 4 KB-only
+          # library installs nowhere on 16 KB-page devices and the user only
+          # sees "There was a problem parsing the package", so shipping one
+          # silently is worse than failing the build.
+          python3 scripts/inspect_elf_alignment.py "$APK"
 
           # Full signature verification, including which schemes are present.
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"

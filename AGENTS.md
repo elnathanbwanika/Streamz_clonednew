@@ -8,6 +8,12 @@
 - APK lands at `app/build/outputs/apk/release/`.
 - **Mobile sandbox (4 GB phone): never run Gradle, tests or JDK/toolchain installs locally.** The agent only writes code/tests and updates notes; the user pushes to GitHub Actions, which builds and signs the release APK with secrets. CI is the only verification path.
 
+## Native libraries / 16 KB page size
+- `app/libs/linktunnel.aar` ships `jni/{arm64-v8a,armeabi-v7a}/libgojni.so` (wireguard-go + gvisor), used by `Tunnel.kt` via `linktunnel.Linktunnel`. It cannot be removed.
+- Those `.so` files MUST be linked with `-Wl,-z,max-page-size=16384`. A 4 KB-only library makes the APK uninstallable on Android 15+ devices with 16 KB memory pages, and the installer only reports the generic **"There was a problem parsing the package"** — it looks like a corrupt download but is an ELF alignment problem.
+- The alignment cannot be patched after the fact: the PT_LOAD offsets are not congruent modulo 0x4000, so the library has to be re-linked. Use NDK r27+ and `scripts/build-tunnel-aar.sh`, which passes the page-size flags and then verifies with `scripts/inspect_elf_alignment.py`.
+- CI rebuilds the AAR before Gradle and fails the build if the packaged `.so` is 4 KB-only. Check any APK with `python3 scripts/inspect_elf_alignment.py <apk>`.
+
 ## Mandatory update progress
 - `AppUpdateDownloadRepository` is the single process-wide `StateFlow` for the update download (`Idle`/`Connecting`/`Downloading`/`Completed`/`Failed` + bytes, nullable total, speed, ETA). `AppUpdateDownloader` is the only writer; popup and notification only observe. State survives rotation/recreation/background-return because the flow replays.
 - Engine publishes every 250 ms from the **sum of all segment counters** (not the stale post-download aggregate) with a ~3 s moving speed average; `AppUpdateNotificationService` observes the same state and posts at most once per second. The old bug was `downloadSegmented()` incrementing `SegmentState.done` while `publish()` read a separate `downloaded` AtomicLong that was only set at the end.
