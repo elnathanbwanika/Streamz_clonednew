@@ -327,6 +327,13 @@ class DownloadService : Service() {
         private var currentSegments: List<DownloadSegment>? = null
         private val speedEstimator = TransferSpeedEstimator()
 
+        /**
+         * True when this attempt reuses a destination that a previous attempt
+         * already wrote to. Only then may bytes on disk be resumed; a freshly
+         * created file must always start at zero.
+         */
+        private var reuseExistingFile = false
+
         /** Validated but byte-for-byte unchanged: percent escapes stay intact. */
         private val sourceUrl: String by lazy { DirectFileUrls.exact(item.videoUrl) }
 
@@ -365,6 +372,21 @@ class DownloadService : Service() {
         suspend fun run() {
             var handle: ChannelHandle? = null
             try {
+                // A destination carried over from a previous attempt is the only
+                // case where the bytes already on disk may be resumed.
+                reuseExistingFile = currentUri != null
+                // ...but only if it can still be opened. If the file was deleted
+                // from Downloads, or write access was lost, resuming would fail
+                // on every attempt; recreate the destination and start over.
+                val existingUri = currentUri
+                if (existingUri != null) {
+                    handle = runCatching { openHandle(existingUri) }.getOrNull()
+                    if (handle == null) {
+                        currentUri = null
+                        reuseExistingFile = false
+                        DownloadStore.saveSegments(id, emptyList())
+                    }
+                }
                 val uri = currentUri ?: DownloadManager.createDestination(this@DownloadService, item).also {
                     currentUri = it
                     DownloadStore.updateFile(
@@ -376,7 +398,8 @@ class DownloadService : Service() {
                         item.mimeType,
                     )
                 }
-                handle = openHandle(uri)
+                if (handle == null) handle = openHandle(uri)
+                val stream = handle ?: throw IOException("Could not open the download file")
                 val probe = probe()
                 if (probe.totalBytes > 0L) {
                     totalBytes = probe.totalBytes
@@ -392,21 +415,21 @@ class DownloadService : Service() {
 
                 if (probe.rangeSupported && probe.totalBytes > 0L) {
                     try {
-                        runSegmented(handle)
+                        runSegmented(stream)
                     } catch (_: RangeUnsupported) {
-                        runSingle(handle)
+                        runSingle(stream)
                     }
                 } else {
-                    runSingle(handle)
+                    runSingle(stream)
                 }
 
                 checkInterrupted()
-                handle.channel.force(true)
+                stream.channel.force(true)
                 if (totalBytes > 0L && downloaded.get() != totalBytes) {
-                    if (downloaded.get() > totalBytes) handle.channel.truncate(totalBytes)
+                    if (downloaded.get() > totalBytes) stream.channel.truncate(totalBytes)
                     else throw IOException("Downloaded size did not match the file size")
                 }
-                handle.close()
+                stream.close()
                 handle = null
 
                 DownloadManager.finishDestination(this@DownloadService, uri)
@@ -481,6 +504,10 @@ class DownloadService : Service() {
             if (pauseRequested || cancelRequested || stopRequested) throw DownloadInterrupted()
         }
 
+        /** Bytes already present in the destination file, or -1 when unknown. */
+        private fun existingBytes(handle: ChannelHandle): Long =
+            runCatching { handle.channel.size() }.getOrDefault(-1L)
+
         private suspend fun probe(): Probe {
             var attempt = 0
             var last: Exception? = null
@@ -532,19 +559,23 @@ class DownloadService : Service() {
             val total = totalBytes
             if (total <= 0L) throw IOException("Unknown download size")
             val planned = SegmentPlanner.plan(total, SegmentPlanner.adaptiveConnections(total))
-            val stored = DownloadStore.segments(id)
-            val resumable = stored.isNotEmpty() &&
-                stored.size == planned.size &&
-                stored.all { seg ->
-                    seg.index in planned.indices &&
-                        seg.start == planned[seg.index].start &&
-                        seg.end == planned[seg.index].end
-                } &&
-                stored.sumOf { it.length } == total
-            val segments = if (resumable) SegmentPlanner.mergeCompleted(stored, planned) else planned
+            // Resume from whatever is already on disk. The stored partition does
+            // not have to match `planned` byte-for-byte — it only has to cover the
+            // file — otherwise a changed connection count (for example after an
+            // app update) discarded every completed byte and restarted at zero.
+            val resumed = if (reuseExistingFile) {
+                SegmentPlanner.resumeFrom(
+                    stored = DownloadStore.segments(id),
+                    totalBytes = total,
+                    fileBytes = existingBytes(handle),
+                )
+            } else {
+                null
+            }
+            val segments = resumed ?: planned
 
             currentSegments = segments
-            if (!resumable) handle.channel.truncate(0L)
+            if (resumed == null) handle.channel.truncate(0L)
             downloaded.set(SegmentPlanner.totalDownloaded(snapshot(segments)))
             speedEstimator.reset()
             DownloadStore.saveSegments(id, snapshot(segments))
@@ -659,22 +690,50 @@ class DownloadService : Service() {
                     }
                 }
                 try {
+                    // Single-stream writes are sequential, so the resume point is
+                    // the verified contiguous run of completed bytes starting at
+                    // byte 0. After a segmented attempt that is the completed
+                    // prefix, not the summed progress — the sum can include bytes
+                    // from later segments and would skip the missing ranges.
+                    val previousSegments = DownloadStore.segments(id)
+                    var position = if (reuseExistingFile) {
+                        val onDisk = existingBytes(handle)
+                        val prefix = if (previousSegments.isNotEmpty()) {
+                            SegmentPlanner.contiguousPrefix(previousSegments)
+                        } else if (onDisk >= 0L) {
+                            onDisk
+                        } else {
+                            downloaded.get()
+                        }
+                        val safe = if (onDisk >= 0L) minOf(prefix, onDisk) else prefix
+                        if (totalBytes > 0L) safe.coerceAtMost(totalBytes) else safe
+                    } else {
+                        handle.channel.truncate(0L)
+                        0L
+                    }
+                    if (previousSegments.isNotEmpty()) DownloadStore.saveSegments(id, emptyList())
+
+                    // A previous attempt may already have written the whole file.
+                    if (totalBytes > 0L && position >= totalBytes) {
+                        downloaded.set(totalBytes)
+                        DownloadStore.updateProgress(id, totalBytes, totalBytes)
+                        return@coroutineScope
+                    }
+                    downloaded.set(position)
+                    speedEstimator.reset()
+                    DownloadStore.updateProgress(id, position, totalBytes)
+                    updateSummary()
+
                     var attempt = 0
                     while (true) {
                         checkInterrupted()
                         try {
-                            handle.channel.truncate(0L)
-                            handle.channel.position(0L)
-                            downloaded.set(0L)
-                            speedEstimator.reset()
-                            DownloadStore.updateProgress(id, 0L, totalBytes)
-                            updateSummary()
-
                             val call = client.newCall(
                                 Request.Builder()
                                     .url(sourceUrl)
                                     .header("User-Agent", USER_AGENT)
                                     .header("Accept", "*/*")
+                                    .apply { if (position > 0L) header("Range", "bytes=$position-") }
                                     .get()
                                     .build()
                             )
@@ -682,13 +741,23 @@ class DownloadService : Service() {
                             try {
                                 call.execute().use { response ->
                                     checkInterrupted()
-                                    if (response.code != 200) {
+                                    val resuming = position > 0L && response.code == 206
+                                    if (response.code != 200 && response.code != 206) {
                                         throw IOException("Server returned HTTP ${response.code}")
+                                    }
+                                    if (!resuming) {
+                                        // 200 means the server ignored the Range
+                                        // header, so starting over is the only
+                                        // correct action for this file.
+                                        handle.channel.truncate(0L)
+                                        position = 0L
+                                        downloaded.set(0L)
+                                        DownloadStore.updateProgress(id, 0L, totalBytes)
                                     }
                                     val body = response.body
                                         ?: throw IOException("Empty response body")
                                     val expected = body.contentLength()
-                                    var position = 0L
+                                    val responseStart = position
                                     body.byteStream().use { input ->
                                         val buffer = ByteArray(BUFFER_BYTES)
                                         while (true) {
@@ -701,7 +770,7 @@ class DownloadService : Service() {
                                             downloaded.set(position)
                                         }
                                     }
-                                    if (expected > 0L && position != expected) {
+                                    if (expected > 0L && position - responseStart != expected) {
                                         throw IOException("Download ended early")
                                     }
                                     totalBytes = if (totalBytes > 0L) totalBytes else position
@@ -714,10 +783,10 @@ class DownloadService : Service() {
                         } catch (e: Exception) {
                             checkInterrupted()
                             attempt++
-                            if (attempt >= 3) {
+                            if (attempt >= MAX_RETRIES) {
                                 throw IOException("Download failed after $attempt attempts", e)
                             }
-                            delay((1_000L shl attempt).coerceAtMost(8_000L))
+                            delay((1_000L shl min(attempt, 5)).coerceAtMost(8_000L))
                         }
                     }
                 } finally {

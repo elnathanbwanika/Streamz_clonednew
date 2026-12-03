@@ -89,6 +89,13 @@
 - Related content for local playback: `DownloadedTarget.from(item)` carries the source `DownloadItem`; `DownloadedRelatedContent` in `PlayerScreen.kt` then shows other completed movie downloads, or all downloaded episodes of the same series with season chips. Keep building downloaded targets through the factory so `sourceItem` is never lost.
 - PiP aspect ratio must come from Media3 `VideoSize.pixelWidthHeightRatio`, not raw width/height: anamorphic movie files otherwise produce a stretched floating window. `PipAspectRatio.display()` is the single pure helper; `AppImages.loader()` is the single shared Coil loader (retry + prefetch), do not create per-screen loaders.
 
+## Downloads: pause / resume contract
+- Resuming must never restart from zero. `SegmentPlanner.resumeFrom()` accepts **any gapless partition of `[0, total)`**, not just a byte-identical match to a freshly computed `plan()`. The old check compared `size`/`start`/`end` against a new plan, so any change to `adaptiveConnections()`/`MIN_SEGMENT_BYTES` (e.g. an app update between pause and resume) threw away every completed byte.
+- `reuseExistingFile` (set in `DownloadTask.run()` from `currentUri != null`) is the only gate for resuming. A freshly created destination must always start at 0.
+- Recorded progress is clamped to the real file size (`existingBytes()`, `-1` = unreadable → trust the DB) so a deleted/truncated file can never make the downloader skip bytes and leave holes.
+- `runSingle()` resumes from `SegmentPlanner.contiguousPrefix()`, **not** `totalDownloaded()` — the sum includes bytes from later segments and would skip the gaps. Single-stream writes are sequential, so starting at the verified prefix fills the rest.
+- If the stored destination can no longer be opened (user deleted it from Downloads), `run()` recreates it and restarts instead of failing on every resume.
+
 ## Pitfalls
 - **"Error parsing package" means the bytes on the device are not the verified APK** (HTML 404 page, Actions ZIP or truncated download). CI fails early if the keystore secret is missing, and `aapt2 dump badging` + `apksigner verify` pass on every successful build. Use only the single stable asset `LinkStreamz-latest.apk`; versioned URLs go stale on the next build.
 - `local.properties` is gitignored (machine-specific `sdk.dir`); the workflow relies on the runner's preinstalled SDK via `ANDROID_HOME=/usr/local/lib/android/sdk`.
