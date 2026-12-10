@@ -1,5 +1,6 @@
 package com.linkstreamz.app
 
+import androidx.compose.runtime.saveable.SaverScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -160,7 +161,7 @@ class MoviesFilterTest {
             resultCount(
                 movies,
                 emptyList(),
-                MoviesFilterState(genres = setOf("Action"), vjFilter = "VJ Bee")
+                MoviesFilterState(genres = setOf("Drama"), vjFilter = "VJ Bee")
             )
         )
         assertEquals(
@@ -237,7 +238,7 @@ class MoviesFilterTest {
             years = setOf(2020, 2024),
             vjFilter = "VJ Ace",
         )
-        val saved = MoviesFilterStateSaver.save(state)
+        val saved = with(MoviesFilterStateSaver) { SaverScope { true }.save(state) }
         assertNotNull(saved)
         assertEquals(state, MoviesFilterStateSaver.restore(saved!!))
     }

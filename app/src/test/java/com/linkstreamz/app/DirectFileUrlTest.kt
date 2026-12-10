@@ -102,9 +102,9 @@ class DirectFileUrlTest {
         val resumed = SegmentPlanner.mergeCompleted(saved, planned)
 
         assertEquals(SegmentPlanner.totalDownloaded(saved), SegmentPlanner.totalDownloaded(resumed))
-        assertEquals(
-            "bytes=${planned.first().nextByte}-${planned.first().end}",
-            SegmentPlanner.rangeHeader(resumed.first()),
-        )
+        // The partially-downloaded first segment resumes from its halfway point;
+        // the already-complete segments are not restarted.
+        val half = planned.first().length / 2
+        assertEquals("bytes=$half-${planned.first().end}", SegmentPlanner.rangeHeader(resumed.first()))
     }
 }

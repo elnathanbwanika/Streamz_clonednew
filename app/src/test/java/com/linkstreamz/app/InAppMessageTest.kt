@@ -220,7 +220,9 @@ class InAppMessageTest {
         val messages = (1L..6L).map { msg(it) }
         assertEquals(6L, InAppMessageQueue.next(messages, FakeSeen(), 0L, emptySet())?.id)
         assertNull(InAppMessageQueue.next(messages, FakeSeen(), 0L, setOf(6L, 5L, 4L)))
-        assertEquals(3L, InAppMessageQueue.next(messages, FakeSeen(), 0L, setOf(6L, 5L))?.id)
+        // Two shown this session: the newest still-unshown message (4) is next,
+        // and a third is allowed (the cap is three).
+        assertEquals(4L, InAppMessageQueue.next(messages, FakeSeen(), 0L, setOf(6L, 5L))?.id)
     }
 
     @Test

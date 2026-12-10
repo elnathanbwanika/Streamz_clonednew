@@ -21,6 +21,15 @@ object AppRoutes {
     const val SETTINGS = "settings"
     const val POINTS = "points"
 
+    /** Full-list destination shared by every Home/Movies "View all". */
+    const val VIEW_ALL = "view_all"
+
+    /** Route pattern registered with the NavHost. */
+    const val VIEW_ALL_PATTERN = "$VIEW_ALL/{rail}"
+
+    /** Concrete route for one rail, e.g. `view_all/newly_added`. */
+    fun viewAll(rail: ViewAllRail): String = "$VIEW_ALL/${rail.id}"
+
     fun notificationSection(target: String?): MainSection? = when (target) {
         "home" -> MainSection.HOME
         "movies" -> MainSection.MOVIES

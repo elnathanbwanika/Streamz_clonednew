@@ -1774,17 +1774,17 @@ private fun RelatedContent(
                 }
             }
         } else if (target is ChannelTarget) {
-            // ── Channels: 4-column grid with same ChannelCard structure ──
+            // ── Channels: the one shared tile in a 4-column adaptive grid ──
             val relatedChannels = channels.filter { it.id != target.channel.id }
                 .sortedBy { it.category != target.channel.category }
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 76.dp),
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 64.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                columns = GridCells.Adaptive(minSize = ChannelTileSpec.MinWidth),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 64.dp),
+                horizontalArrangement = Arrangement.spacedBy(ChannelTileSpec.Gap),
+                verticalArrangement = Arrangement.spacedBy(ChannelTileSpec.Gap),
             ) {
                 items(relatedChannels, key = { it.id }) { ch ->
-                    ChannelCard(channel = ch, onClick = { onTarget(ChannelTarget(ch)) })
+                    ChannelTile(channel = ch, onClick = { onTarget(ChannelTarget(ch)) })
                 }
             }
         } else {

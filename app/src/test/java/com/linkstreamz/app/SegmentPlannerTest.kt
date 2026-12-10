@@ -78,7 +78,7 @@ class SegmentPlannerTest {
         // Missing the tail: resuming would leave the end of the video empty.
         assertTrue(SegmentPlanner.resumeFrom(plan.dropLast(1), total, total) == null)
         // Overlaps / gaps between segments.
-        val gapped = plan.map { it.copy() }
+        val gapped = plan.map { it.copy() }.toMutableList()
         gapped[1] = gapped[1].copy(start = gapped[1].start + 1)
         assertTrue(SegmentPlanner.resumeFrom(gapped, total, total) == null)
         // Nothing stored at all.

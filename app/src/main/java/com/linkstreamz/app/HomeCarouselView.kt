@@ -224,12 +224,16 @@ fun HomeCarousel(
             )
         }
 
+        // The dots strip is the second strip under the card: it keeps its
+        // content, takes the carousel's 16dp horizontal padding and sits 12dp
+        // below the card (the 12dp to the next section comes from the feed's
+        // item spacing, so it is not added twice here).
         HomeCarouselDots(
             count = count,
             selected = pagerState.currentPage % count,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 10.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp),
         )
     }
 }
@@ -241,7 +245,7 @@ private fun HomeCarouselDots(count: Int, selected: Int, modifier: Modifier = Mod
         modifier = modifier.semantics {
             contentDescription = "Slide ${selected + 1} of $count"
         },
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(count) { index ->

@@ -113,6 +113,7 @@ fun HomeScreen(
     onPlayer: (PlayerTarget) -> Unit,
     onOpenMovieDetails: (Movie) -> Unit = { onPlayer(MovieTarget(it)) },
     onOpenSportsTab: (SportsTab) -> Unit = {},
+    onOpenViewAll: (ViewAllRail) -> Unit = {},
 ) {
     val state by repository.state.collectAsState()
     val mediaState  by moviesRepo.state.collectAsState()
@@ -284,11 +285,12 @@ fun HomeScreen(
                         onDownload = ::requestDownload,
                         onWatchChannel = playChannel,
                         onPlayer = onPlayer,
-                         onDialogTarget = { dialogTarget = it },
-                         onOpenMovieDetails = onOpenMovieDetails,
-                         onOpenSportsTab = onOpenSportsTab,
-                         onOpenPoints = onOpenPoints,
-                     )
+                        onDialogTarget = { dialogTarget = it },
+                        onOpenMovieDetails = onOpenMovieDetails,
+                        onOpenSportsTab = onOpenSportsTab,
+                        onOpenPoints = onOpenPoints,
+                        onOpenViewAll = onOpenViewAll,
+                    )
                 }
             }
         }
@@ -417,6 +419,7 @@ private fun SectionContent(
     onOpenMovieDetails: (Movie) -> Unit,
     onOpenSportsTab: (SportsTab) -> Unit,
     onOpenPoints: () -> Unit,
+    onOpenViewAll: (ViewAllRail) -> Unit,
 ) {
     val context = LocalContext.current
     when (entry) {
@@ -426,7 +429,7 @@ private fun SectionContent(
             events = events,
             onOpenLimited = { onSectionChange(MainSection.MOVIES) },
             onDownload = onDownload,
-            onOpenMovies = { onSectionChange(MainSection.MOVIES) },
+            onOpenViewAll = onOpenViewAll,
             onWatchChannel = onWatchChannel,
             onPlayer = onPlayer,
             selectTarget = { target -> selectTarget(target, onPlayer, onDialogTarget, context) },
@@ -463,6 +466,7 @@ private fun SectionContent(
                     onDownload = onDownload,
                     focusLimited = focusLimited,
                     onFocusConsumed = onFocusConsumed,
+                    onViewAll = onOpenViewAll,
                 )
             }
         }
@@ -504,7 +508,7 @@ private fun HomeSummary(
     events: List<Event>,
     onOpenLimited: () -> Unit,
     onDownload: (Movie) -> Unit,
-    onOpenMovies: () -> Unit,
+    onOpenViewAll: (ViewAllRail) -> Unit,
     onWatchChannel: (Channel) -> Unit,
     onPlayer: (PlayerTarget) -> Unit,
     selectTarget: (PlayerTarget) -> Unit,
@@ -579,7 +583,8 @@ private fun HomeSummary(
     LazyColumn(
         state = homeScroll,
         contentPadding = PaddingValues(bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        // 12dp between the carousel and the strip/sections below it (was 16dp).
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         if (channels.isNotEmpty()) {
@@ -619,7 +624,7 @@ private fun HomeSummary(
 
         if (newlyAdded.isNotEmpty()) {
             item(key = "home-newly") {
-                HomeRailHeader(title = "Newly Added", onViewAll = onOpenMovies)
+                HomeRailHeader(title = "Newly Added", onViewAll = { onOpenViewAll(ViewAllRail.NEWLY_ADDED) })
                 HomeMovieRail(
                     movies = newlyAdded,
                     onWatch = { item -> onPlayer(MovieTarget(item)) },
@@ -629,7 +634,7 @@ private fun HomeSummary(
 
         if (newestLimited.isNotEmpty()) {
             item(key = "home-limited-rail") {
-                HomeRailHeader(title = "Limited Time", onViewAll = onOpenLimited)
+                HomeRailHeader(title = "Limited Time", onViewAll = { onOpenViewAll(ViewAllRail.LIMITED_TIME) })
                 HomeMovieRail(
                     movies = newestLimited,
                     onWatch = { item -> onPlayer(MovieTarget(item)) },
@@ -641,7 +646,7 @@ private fun HomeSummary(
 
         if (trending.isNotEmpty()) {
             item(key = "home-trending") {
-                HomeRailHeader(title = "Trending", onViewAll = onOpenMovies)
+                HomeRailHeader(title = "Trending", onViewAll = { onOpenViewAll(ViewAllRail.TRENDING) })
                 HomeMovieRail(
                     movies = trending,
                     onWatch = { item -> onPlayer(MovieTarget(item)) },

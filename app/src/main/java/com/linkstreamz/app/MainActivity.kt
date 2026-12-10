@@ -663,6 +663,39 @@ class MainActivity : ComponentActivity() {
                                     sportsTab = tab
                                     mainSection = MainSection.SPORTS
                                 },
+                                onOpenViewAll = { rail ->
+                                    navController.navigate(AppRoutes.viewAll(rail))
+                                },
+                            )
+                        }
+                        composable(AppRoutes.VIEW_ALL_PATTERN) { entry ->
+                            val rail = ViewAllRail.fromId(entry.arguments?.getString("rail"))
+                            val media = movieFeedState
+                            val allMovies = (media as? MediaFeedState.Ready)?.movies ?: emptyList()
+                            val allSeries = (media as? MediaFeedState.Ready)?.series ?: emptyList()
+                            val items = remember(rail, allMovies, allSeries) {
+                                rail?.let { ViewAllContent.resolve(it, allMovies, allSeries) } ?: emptyList()
+                            }
+                            ViewAllScreen(
+                                title = rail?.title ?: "All",
+                                items = items,
+                                onBack = { navController.popBackStack() },
+                                onWatch = { item ->
+                                    when (item) {
+                                        is Movie -> {
+                                            target = MovieTarget(item)
+                                            navController.navigate(AppRoutes.PLAYER)
+                                        }
+                                        is Series -> {
+                                            val season = item.seasons.firstOrNull()
+                                            val episode = season?.episodes?.firstOrNull()
+                                            if (season != null && episode != null) {
+                                                target = EpisodeTarget(item, season, episode)
+                                                navController.navigate(AppRoutes.PLAYER)
+                                            }
+                                        }
+                                    }
+                                },
                             )
                         }
                         composable(AppRoutes.POINTS) {

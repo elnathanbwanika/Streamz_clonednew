@@ -20,7 +20,7 @@ import org.junit.Test
  */
 class PlaybackResumeTest {
 
-    private fun server(url: String = "https://example.test/v.m3u8") transportStream() =
+    private fun server(url: String = "https://example.test/v.m3u8") =
         StreamServer(name = "Auto", url = url)
 
     private fun movie(id: String) = Movie(

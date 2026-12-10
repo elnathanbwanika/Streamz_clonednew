@@ -15,7 +15,8 @@ class EventClockParsingTest {
         assertEquals(37, repo.parseTolerantMinute(JsonPrimitive(37)))
         assertEquals(37, repo.parseTolerantMinute(JsonPrimitive("37")))
         assertEquals(0, repo.parseTolerantMinute(JsonPrimitive("0")))
-        assertEquals(45, repo.parseTolerantMinute(JsonPrimitive(45.9)))
+        // Only integer numbers are a valid minute; a decimal must not throw.
+        assertNull(repo.parseTolerantMinute(JsonPrimitive(45.9)))
     }
 
     @Test

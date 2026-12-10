@@ -53,6 +53,7 @@ fun MoviesScreen(
     onDownload: (Movie) -> Unit = {},
     focusLimited: Boolean = false,
     onFocusConsumed: () -> Unit = {},
+    onViewAll: (ViewAllRail) -> Unit = {},
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var showSearch by remember { mutableStateOf(false) }
@@ -61,7 +62,6 @@ fun MoviesScreen(
         mutableStateOf(MoviesFilterState())
     }
     val activeChips = remember(filterState) { activeFilterChips(filterState) }
-    var viewAllRow by remember { mutableStateOf<String?>(null) }
     var nowMs by remember { mutableLongStateOf(ServerClock.now()) }
 
     // Recompute the "limited" ordering once a minute, not every second. The
@@ -110,17 +110,6 @@ fun MoviesScreen(
     }
     val trendingMovies = remember(filteredMovies) { filteredMovies.take(10) }
     val trendingSeries = remember(filteredSeries) { filteredSeries.take(10) }
-
-    if (viewAllRow != null) {
-        val (rowTitle, rowItems) = when (viewAllRow) {
-            "newly" -> "Newly Added" to newlyAdded
-            "trendingMovies" -> "Trending Movies" to trendingMovies
-            "trendingSeries" -> "Trending Series" to trendingSeries
-            else -> "" to emptyList()
-        }
-        ViewAllScreen(title = rowTitle, items = rowItems, onBack = { viewAllRow = null }, onWatch = onWatch)
-        return
-    }
 
     val allItems: List<Any> = visibleMovies + series
     val searchResults = remember(searchQuery, allItems) {
@@ -268,7 +257,7 @@ fun MoviesScreen(
                 // ── Newly Added row
                 if (newlyAdded.isNotEmpty()) {
                     item {
-                        MoviesRowHeader(title = "Newly Added", onViewAll = { viewAllRow = "newly" })
+                        MoviesRowHeader(title = "Newly Added", onViewAll = { onViewAll(ViewAllRail.NEWLY_ADDED) })
                         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(newlyAdded) { item -> MediaCard(item = item, onClick = { onWatch(item) }) }
                         }
@@ -279,7 +268,7 @@ fun MoviesScreen(
                 // ── Trending Movies row
                 if (trendingMovies.isNotEmpty() && filterState.contentType == MediaContentType.MOVIES) {
                     item {
-                        MoviesRowHeader(title = "Trending Movies", onViewAll = { viewAllRow = "trendingMovies" })
+                        MoviesRowHeader(title = "Trending Movies", onViewAll = { onViewAll(ViewAllRail.TRENDING_MOVIES) })
                         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(trendingMovies) { item -> MediaCard(item = item, onClick = { onWatch(item) }) }
                         }
@@ -290,7 +279,7 @@ fun MoviesScreen(
                 // ── Trending Series row
                 if (trendingSeries.isNotEmpty() && filterState.contentType == MediaContentType.SERIES) {
                     item {
-                        MoviesRowHeader(title = "Trending Series", onViewAll = { viewAllRow = "trendingSeries" })
+                        MoviesRowHeader(title = "Trending Series", onViewAll = { onViewAll(ViewAllRail.TRENDING_SERIES) })
                         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(trendingSeries) { item -> MediaCard(item = item, onClick = { onWatch(item) }) }
                         }

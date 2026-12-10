@@ -66,10 +66,31 @@ import java.util.Locale
 // between slides, which would otherwise make the whole rail jump.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Fixed card height. Tall enough for the widest slide (limited movie). */
-private val CarouselCardHeight = 190.dp
+/**
+ * Shared slide height.
+ *
+ * The requirement's ~176dp target had to grow to ~200dp so the movie slide can
+ * hold its 72x108 poster plus the 44dp action row without overlap. It is a
+ * *minimum*: `heightIn` lets the card grow when the user enlarges the system
+ * font, but every slide reserves the same inner height so switching slides can
+ * never resize the pager and make the rail jump.
+ */
+private val CarouselCardHeight = 200.dp
 
-/** Shared shell: one height, one radius, one padding, one background wash. */
+/** Inner content height (card height minus the 16dp vertical padding). */
+private val CarouselInnerHeight = CarouselCardHeight - 32.dp
+
+/** Movie poster tile inside a slide: 2:3, 12dp radius, vertically centred. */
+private val CarouselPosterWidth = 72.dp
+private val CarouselPosterHeight = 108.dp
+
+/**
+ * Shared shell: one height, one radius, one padding, one background wash.
+ *
+ * The inner column is the 3-zone frame the slides fill: TOP (tag + meta),
+ * MIDDLE (content) and BOTTOM (actions), spread with [Arrangement.SpaceBetween]
+ * so the zones stay pinned to the top and bottom of the fixed height.
+ */
 @Composable
 private fun HomeCarouselFrame(
     onClick: () -> Unit,
@@ -80,12 +101,39 @@ private fun HomeCarouselFrame(
     LinkCard(
         modifier = modifier
             .fillMaxWidth()
-            .height(CarouselCardHeight)
+            .heightIn(min = CarouselCardHeight)
             .semantics { this.contentDescription = contentDescription },
         onClick = onClick,
         tint = LsColor.HeroBase,
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
-        content = content,
+        contentPadding = PaddingValues(16.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = CarouselInnerHeight),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            content()
+        }
+    }
+}
+
+/** Movie poster tile: 72x108 (2:3), 12dp radius, hairline border, no glow. */
+@Composable
+private fun CarouselPoster(thumbUrl: String) {
+    AsyncImage(
+        model = thumbUrl,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier
+            .size(width = CarouselPosterWidth, height = CarouselPosterHeight)
+            .clip(RoundedCornerShape(LsCard.PosterRadius))
+            .background(LsColor.CardBottom)
+            .border(
+                LsCard.BorderWidth,
+                LsColor.CardBorder,
+                RoundedCornerShape(LsCard.PosterRadius),
+            ),
     )
 }
 
@@ -393,10 +441,14 @@ private fun LimitedSlideCard(
             Spacer(Modifier.width(8.dp))
             CarouselMeta(meta)
         }
-        // Zone 2 - title + availability
-        Column {
-            CarouselTitle(movie.title)
-            CarouselBody(timeLimitedAvailabilityText(movie.toMovie()))
+        // Zone 2 - title + availability, poster on the right
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                CarouselTitle(movie.title)
+                CarouselBody(timeLimitedAvailabilityText(movie.toMovie()))
+            }
+            Spacer(Modifier.width(12.dp))
+            CarouselPoster(movie.thumbUrl)
         }
         // Zone 3 - Watch / Details + download when allowed
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -427,22 +479,10 @@ private fun NewMovieSlideCard(
     ) {
         // Zone 1 - tag
         CarouselTag("NEW")
-        // Zone 2 - poster + text
+        // Zone 2 - title + supporting text, poster fixed on the right
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(
-                model = movie.thumbUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(width = 46.dp, height = 62.dp)
-                    .clip(RoundedCornerShape(LsCard.PosterRadius))
-                    .background(LsColor.CardBottom)
-                    .border(LsCard.BorderWidth, LsColor.CardBorder, RoundedCornerShape(LsCard.PosterRadius)),
-
-            )
-            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                CarouselTitle(movie.title, size = 17)
+                CarouselTitle(movie.title, size = 20)
                 Text(
                     meta,
                     color = LsColor.TextDim,
@@ -462,6 +502,8 @@ private fun NewMovieSlideCard(
                     )
                 }
             }
+            Spacer(Modifier.width(12.dp))
+            CarouselPoster(movie.thumbUrl)
         }
         // Zone 3 - Play
         Row(verticalAlignment = Alignment.CenterVertically) {

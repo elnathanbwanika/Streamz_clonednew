@@ -79,7 +79,10 @@ class MatchClockTest {
     @Test
     fun addedTimesAreClamped() {
         assertEquals("45+5'", MatchClock.label(kickoff, 99, 99, at(49.9)))
-        assertEquals("45+1'", MatchClock.label(kickoff, -5, -5, at(45.0)))
+        // Negative added minutes clamp to 0: the final minute of normal time is
+        // still 45', and exactly 45:00 is already half time.
+        assertEquals("45'", MatchClock.label(kickoff, -5, -5, at(44.9)))
+        assertEquals("HT", MatchClock.label(kickoff, -5, -5, at(45.0)))
         assertEquals("FT", MatchClock.label(kickoff, 99, 99, at(120.0)))
     }
 

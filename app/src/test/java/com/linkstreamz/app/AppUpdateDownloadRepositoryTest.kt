@@ -2,6 +2,7 @@ package com.linkstreamz.app
 
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -17,7 +18,7 @@ class AppUpdateDownloadRepositoryTest {
         AppUpdateDownloadRepository.publish(AppUpdateDownloadState.Downloading(first))
         val firstScreen = mutableListOf<AppUpdateDownloadState>()
         val firstJob = launch {
-            AppUpdateDownloadRepository.state.take(2).collect { firstScreen.add(it) }
+            AppUpdateDownloadRepository.state.collect { firstScreen.add(it) }
         }
         runCurrent()
         assertEquals(first, (firstScreen.first() as AppUpdateDownloadState.Downloading).progress)
